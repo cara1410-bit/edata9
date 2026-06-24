@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>English Word Pop! 영어 단어 풍선 터트리기</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Tailwind CSS (Script) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            corePlugins: {
+                preflight: false,
+            }
+        }
+    </script>
+
+    <style>
+        /* [전자칠판 최적화: 드래그, 줌, 선택 방지] */
+        * {
+            box-sizing: border-box;
+            user-select: none; -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: none;
+        }
+
+        /* --- 기본 게임 설정 --- */
+        :root {
+            --bg-color: #1a1a2e;
+            --card-bg: #16213e;
+            --text-color: #f0f0f0;
+            --accent-color: #FFD93D;
+            --btn-active: #e94560;
+            
+            --p0-main: #2980b9; --p0-light: #85c1e9; --p0-accent: #00ffff;
+            --p1-main: #d35400; --p1-light: #f5b041; --p1-accent: #ffff00;
+            --p2-main: #c2185b; --p2-light: #f8bbd0; --p2-accent: #FF1493;
+            --p3-main: #27ae60; --p3-light: #a5d6a7; --p3-accent: #00FF00;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Jua', 'Noto Sans KR', sans-serif;
+            font-weight: 400;
+            touch-action: manipulation; 
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- 헤더 --- */
+        header {
+            background-color: #0f3460;
+            color: var(--accent-color);
+            padding: 0 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+            height: 80px;
+            position: relative;
+        }
+        header h1 {
+            font-size: 1.8rem;
+            margin: 0;
+            text-shadow: 2px 2px 0 rgba(0,0,0,0.5);
+            cursor: pointer;
+            position: absolute;
+            left: 30px;
+            font-weight: 400;
+            color: white;
+        }
+
+        /* 타이머 & 점수 안내 */
+        #header-info {
+            display: none;
+            align-items: center;
+            gap: 20px;
+        }
+
+        #timer-display {
+            font-size: 2.5rem;
+            color: #fff;
+            background: #e94560;
+            padding: 5px 20px;
+            border-radius: 15px;
+            border: 2px solid #ff7675;
+            min-width: 100px;
+            text-align: center;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+            font-family: 'Jua', sans-serif;
+        }
+        #timer-display.urgent {
+            background: #c0392b;
+            animation: blink 0.5s infinite alternate;
+        }
+        @keyframes blink { from { opacity: 1; } to { opacity: 0.5; } }
+
+        /* --- 메인 컨테이너 --- */
+        #app-container {
+            flex: 1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: calc(100% - 80px);
+        }
+
+        /* --- 설정 화면 --- */
+        #setup-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            border: 4px solid #0f3460;
+            max-height: 90vh;
+            overflow-y: auto;
+            min-width: 500px;
+            z-index: 20;
+        }
+
+        .screen-title { 
+            font-size: 3.5rem; 
+            color: #FFD93D; 
+            text-shadow: 3px 3px 0 #000; 
+            margin-bottom: 5px; 
+            line-height: 1.1;
+            font-weight: 400;
+            text-align: center;
+        }
+        .screen-subtitle {
+            font-size: 2rem;
+            color: #fff;
+            margin-bottom: 15px;
+        }
+
+        .screen-desc {
+            font-size: 1.3rem;
+            color: #ccc;
+            text-align: center;
+            margin-bottom: 25px;
+            line-height: 1.6;
+            background: rgba(0,0,0,0.3);
+            padding: 20px;
+            border-radius: 15px;
+            border: 1px solid #0f3460;
+        }
+        .highlight { color: #4facfe; font-weight: bold; }
+        .highlight-en { color: #f093fb; font-weight: bold; }
+
+        .option-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+        
+        .label-text { 
+            color: #aaa; 
+            font-size: 1.2rem; 
+            font-weight: bold;
+        }
+        
+        .option-group { 
+            display: flex; 
+            gap: 10px; 
+            flex-wrap: wrap; 
+            justify-content: center;
+        }
+        
+        .btn-option {
+            padding: 12px 25px; font-size: 1.2rem; border: 2px solid #555; background: #222;
+            color: #aaa; border-radius: 25px; cursor: pointer; transition: all 0.2s;
+            font-family: 'Jua', sans-serif;
+        }
+        .btn-option.selected {
+            background-color: var(--btn-active); color: white; border-color: var(--btn-active);
+            box-shadow: 0 0 15px var(--btn-active); transform: translateY(-3px);
+        }
+
+        #btn-start {
+            margin-top: 20px; padding: 15px 70px; font-size: 2.2rem;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); 
+            color: white; border: 3px solid #fff; border-radius: 50px;
+            box-shadow: 0 8px 0 #0088cc; font-family: 'Jua', sans-serif; cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        #btn-start:active { transform: translateY(8px); box-shadow: none; }
+
+        /* --- 게임 화면 --- */
+        #game-board {
+            display: none; width: 100%; height: 100%; padding: 10px; padding-bottom: 20px;
+            box-sizing: border-box; flex-direction: row; justify-content: center;
+            align-items: center; gap: 15px; flex-wrap: nowrap;
+        }
+
+        .team-card {
+            background: var(--card-bg); border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4); display: flex;
+            flex-direction: column; align-items: center; position: relative;
+            border: 4px solid #666; height: 95%; width: 23%;
+            min-width: 200px; max-width: 400px; transition: all 0.3s;
+            overflow: hidden;
+        }
+
+        .team-0 { border-color: var(--p0-main); }
+        .team-0 .player-label { color: var(--p0-accent); }
+        .team-0 .target-box { border-color: var(--p0-main); color: var(--p0-accent); }
+        
+        .team-1 { border-color: var(--p1-main); }
+        .team-1 .player-label { color: var(--p1-accent); }
+        .team-1 .target-box { border-color: var(--p1-main); color: var(--p1-accent); }
+
+        .team-2 { border-color: var(--p2-main); }
+        .team-2 .player-label { color: var(--p2-accent); }
+        .team-2 .target-box { border-color: var(--p2-main); color: var(--p2-accent); }
+
+        .team-3 { border-color: var(--p3-main); }
+        .team-3 .player-label { color: var(--p3-accent); }
+        .team-3 .target-box { border-color: var(--p3-main); color: var(--p3-accent); }
+
+        .header-section {
+            width: 100%; padding: 15px; background: rgba(0,0,0,0.4);
+            display: flex; flex-direction: column; align-items: center; z-index: 5;
+        }
+
+        .crown-icon {
+            position: absolute; top: 10px; left: 10px; 
+            font-size: 2.5rem; opacity: 0; transition: all 0.4s; z-index: 10;
+        }
+        .crown-icon.show { opacity: 1; transform: scale(1.2) rotate(-15deg); }
+
+        .player-label { font-size: 1.8rem; margin-bottom: 5px; text-shadow: 2px 2px 0 #000; }
+        .score-text { font-size: 1.5rem; color: #fff; font-family: 'Noto Sans KR', sans-serif; font-weight: bold;}
+
+        .balloon-area {
+            flex: 1; width: 100%; position: relative; overflow: hidden;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px),
+                        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 30px 30px; touch-action: none;
+        }
+
+        .mission-area {
+            width: 100%; padding: 10px; background: rgba(0,0,0,0.6); display: flex;
+            flex-direction: column; justify-content: center; align-items: center;
+            border-top: 3px solid #555; z-index: 5; height: 120px; gap: 5px; 
+        }
+        
+        .mission-label { 
+            font-size: 1.2rem; color: #ccc; margin-bottom: 0; 
+        }
+
+        .target-box {
+            font-size: 2.2rem; font-weight: bold; padding: 10px 20px;
+            border-radius: 15px; border: 3px solid #fff; background: rgba(0,0,0,0.8);
+            box-shadow: 0 0 15px rgba(0,0,0,0.6); transition: transform 0.2s;
+            display: flex; align-items: center; justify-content: center;
+            text-align: center; width: 90%; word-break: keep-all; line-height: 1.2;
+        }
+        .target-box.pulse { transform: scale(1.15); }
+
+        /* 풍선 스타일 */
+        .balloon {
+            position: absolute; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0) 20%), var(--bg-color);
+            box-shadow: inset -5px -5px 15px rgba(0,0,0,0.2), 5px 5px 15px rgba(0,0,0,0.3);
+            display: flex; justify-content: center; align-items: center;
+            color: #000; text-shadow: 1px 1px 0 rgba(255,255,255,0.8);
+            cursor: pointer; user-select: none; touch-action: none; will-change: transform, bottom, left; border: none;
+            padding: 10px; text-align: center;
+        }
+
+        .word-text {
+            font-family: 'Noto Sans KR', sans-serif;
+            font-weight: 900;
+            line-height: 1.1;
+            word-break: break-word;
+        }
+
+        .balloon.color-1 { --bg-color: #ff7675; } 
+        .balloon.color-2 { --bg-color: #74b9ff; } 
+        .balloon.color-3 { --bg-color: #55efc4; } 
+        .balloon.color-4 { --bg-color: #a29bfe; } 
+        .balloon.color-5 { --bg-color: #fdcb6e; } 
+        .balloon.color-6 { --bg-color: #e17055; } 
+        .balloon.color-7 { --bg-color: #00cec9; } 
+        
+        .balloon::after {
+            content: ''; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+            width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent;
+            border-bottom: 12px solid var(--bg-color); border-radius: 20%;
+        }
+
+        .balloon::before {
+            content: ''; position: absolute; top: 100%; left: 50%; 
+            width: 10px; height: 80px; background: transparent; 
+            border-left: 2px solid rgba(255, 255, 255, 0.5); border-radius: 50%; 
+            transform-origin: top left; animation: stringSway 1.5s ease-in-out infinite alternate;
+            z-index: -1; pointer-events: none;
+        }
+
+        @keyframes stringSway {
+            0% { transform: rotate(-10deg); border-radius: 50%; }
+            100% { transform: rotate(10deg) scaleY(0.95); border-radius: 40%; }
+        }
+
+        .balloon.wrong {
+            --bg-color: #2d3436; animation: shake 0.4s ease-in-out;
+            opacity: 0.8; pointer-events: none; transform: scale(0.9);
+            color: #fff; text-shadow: none;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px) rotate(-8deg); }
+            75% { transform: translateX(8px) rotate(8deg); }
+        }
+
+        .win-overlay {
+            position: absolute; inset: 0; background: rgba(0,0,0,0.85);
+            border-radius: 17px; display: none; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 50;
+            backdrop-filter: blur(5px); animation: popIn 0.3s ease-out;
+        }
+        @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .rank-medal { font-size: 6rem; margin-bottom: 10px; text-shadow: 0 0 20px rgba(255,255,255,0.5); }
+        .rank-text { font-size: 3.5rem; color: var(--accent-color); margin-bottom: 10px; }
+        .final-score { font-size: 2rem; color: #fff; font-family: 'Noto Sans KR', sans-serif; font-weight: bold;}
+
+        .floating-btn {
+            position: fixed; bottom: 20px; width: 60px; height: 60px;
+            border-radius: 50%; background: #0f3460; color: white; display: flex;
+            justify-content: center; align-items: center; font-size: 1.8rem;
+            z-index: 60; border: 3px solid #4facfe; box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+            cursor: pointer; touch-action: manipulation; transition: transform 0.2s;
+        }
+        .floating-btn:active { transform: scale(0.9); }
+        #btn-home { left: 20px; }
+        #btn-fullscreen { right: 20px; }
+        
+        #confetti-container { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 100; }
+        .confetti { position: absolute; width: 12px; height: 12px; animation: fall linear forwards; }
+        @keyframes fall { to { transform: translateY(100vh) rotate(720deg); } }
+
+        #game-over-controls {
+            display: none; position: absolute; bottom: 15%; left: 50%;
+            transform: translateX(-50%); z-index: 200;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #btn-restart {
+            padding: 20px 60px; font-size: 2.5rem; font-family: 'Jua', sans-serif;
+            background: linear-gradient(to bottom, #f1c40f, #f39c12); color: #fff;
+            border: 4px solid #fff; border-radius: 50px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5), 0 8px 0 #d35400;
+            cursor: pointer; text-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+            transition: transform 0.1s, box-shadow 0.1s; pointer-events: auto;
+        }
+        #btn-restart:active { transform: scale(0.95) translateY(8px); box-shadow: 0 4px 0 #d35400; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1 onclick="location.reload()">🎈 English Word Pop!</h1>
+        <div id="header-info">
+            <div style="color: #ccc; font-size: 1.5rem;">Time / 남은 시간</div>
+            <div id="timer-display">60</div>
+        </div>
+    </header>
+
+    <div id="app-container">
+        
+        <div id="setup-screen">
+            <div class="screen-title">English Word Pop!</div>
+            <div class="screen-subtitle">영어 단어 풍선 터트리기</div>
+            
+            <div class="screen-desc">
+                하단의 <span class="highlight">한국어 뜻(Mission)</span>과 일치하는 <span class="highlight-en">영어 단어 풍선</span>을 터뜨리세요!<br>
+                <span style="font-size: 1.1rem; color: #aaa;">Pop the balloons with the correct English words that match the meaning!</span>
+            </div>
+            
+            <div class="option-section">
+                <div class="label-text">Difficulty / 난이도</div>
+                <div class="option-group" id="difficulty-options">
+                    <div class="btn-option selected" data-value="easy">👶 Easy (쉬움)</div>
+                    <div class="btn-option" data-value="hard">🔥 Hard (어려움)</div>
+                </div>
+            </div>
+
+            <div class="option-section">
+                <div class="label-text">Players / 참여 인원</div>
+                <div class="option-group" id="player-options">
+                    <div class="btn-option" data-value="1">1인 👤</div>
+                    <div class="btn-option" data-value="2">2인 👥</div>
+                    <div class="btn-option" data-value="3">3인 👨‍👩‍👧</div>
+                    <div class="btn-option selected" data-value="4">4인 👨‍👩‍👧‍👦</div>
+                </div>
+            </div>
+
+            <button id="btn-start">Game Start! 시작! 🚀</button>
+        </div>
+
+        <div id="game-board">
+            <!-- Team Cards injected here by JS -->
+        </div>
+
+        <div id="game-over-controls">
+            <button id="btn-restart">🔄 Play Again (다시 하기)</button>
+        </div>
+
+    </div>
+
+    <div id="btn-home" class="floating-btn" title="Home (첫 화면)">🏠</div>
+    <div id="btn-fullscreen" class="floating-btn" title="Fullscreen (전체화면)">⛶</div>
+    <div id="confetti-container"></div>
+
+    <script>
+        // --- 1. 오디오 시스템 ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'click') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(800, now);
+                osc.frequency.exponentialRampToValueAtTime(300, now + 0.1);
+                gainNode.gain.setValueAtTime(0.3, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now); osc.stop(now + 0.1);
+            } else if (type === 'pop') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(800, now);
+                osc.frequency.exponentialRampToValueAtTime(1500, now + 0.08);
+                gainNode.gain.setValueAtTime(0.4, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now); osc.stop(now + 0.1);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now); osc.frequency.linearRampToValueAtTime(100, now + 0.2);
+                gainNode.gain.setValueAtTime(0.3, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now); osc.stop(now + 0.2);
+            } else if (type === 'mission') {
+                osc.type = 'sine'; 
+                osc.frequency.setValueAtTime(500, now); 
+                osc.frequency.setValueAtTime(900, now + 0.15);
+                gainNode.gain.setValueAtTime(0.2, now); gainNode.gain.linearRampToValueAtTime(0, now + 0.3);
+                osc.start(now); osc.stop(now + 0.3);
+            } else if (type === 'end') {
+                osc.type = 'triangle'; 
+                osc.frequency.setValueAtTime(880, now);
+                osc.frequency.linearRampToValueAtTime(440, now + 0.5);
+                gainNode.gain.setValueAtTime(0.3, now); 
+                gainNode.gain.linearRampToValueAtTime(0, now + 0.5);
+                osc.start(now); osc.stop(now + 0.5);
+            }
+        }
+
+        // --- 2. 게임 데이터 (초등 6학년 6단원 필수 어휘) ---
+        // 교과서: 비상(우길주) "I Will Go to Jeju-do" 테마 단어
+        const WORDS = [
+            { en: "space", ko: "우주" },
+            { en: "camp", ko: "캠프" },
+            { en: "learn", ko: "배우다" },
+            { en: "tour", ko: "여행, 관광" },
+            { en: "visit", ko: "방문하다" },
+            { en: "practice", ko: "연습하다" },
+            { en: "vacation", ko: "방학, 휴가" },
+            { en: "tomorrow", ko: "내일" },
+            { en: "weekend", ko: "주말" },
+            { en: "join", ko: "함께하다, 가입하다" },
+            { en: "plan", ko: "계획" },
+            { en: "island", ko: "섬" },
+            { en: "bike", ko: "자전거" },
+            { en: "summer", ko: "여름" },
+            { en: "grandparents", ko: "조부모님" },
+            { en: "read", ko: "읽다" }
+        ];
+
+        const PLAYERS = [
+            { name: '🐶 Player 1', theme: 'team-0' },
+            { name: '🐱 Player 2', theme: 'team-1' },
+            { name: '🐰 Player 3', theme: 'team-2' },
+            { name: '🐹 Player 4', theme: 'team-3' }
+        ];
+
+        let config = {
+            playerCount: 4,
+            difficulty: 'easy',
+            gameTime: 60,
+            spawnRate: 1100, // 풍선 생성 주기 (ms)
+            bubbleSpeed: 0.8   // 풍선 기본 속도
+        };
+
+        let state = {
+            isPlaying: false,
+            startTime: 0,
+            timeLeft: 60,
+            timerInterval: null,
+            teams: [],
+            lastSpawnTime: 0,
+            animationId: null
+        };
+
+        // --- 3. 클래스 정의 ---
+        class Team {
+            constructor(index) {
+                this.index = index;
+                this.score = 0;
+                this.currentTarget = null;
+                this.balloons = [];
+                this.element = this.createElement();
+            }
+
+            createElement() {
+                const div = document.createElement('div');
+                div.className = `team-card ${PLAYERS[this.index].theme}`;
+                
+                div.innerHTML = `
+                    <div class="crown-icon" id="crown-${this.index}">👑</div>
+                    
+                    <div class="header-section">
+                        <div class="player-label">${PLAYERS[this.index].name}</div>
+                        <div class="score-text">0 pts</div>
+                    </div>
+
+                    <div class="balloon-area" id="lane-${this.index}"></div>
+
+                    <div class="mission-area">
+                        <div class="mission-label">Mission Word</div>
+                        <div class="target-box">?</div>
+                    </div>
+
+                    <div class="win-overlay">
+                        <div class="rank-medal"></div>
+                        <div class="rank-text"></div>
+                        <div class="final-score"></div>
+                    </div>
+                `;
+                
+                this.ui = {
+                    scoreText: div.querySelector('.score-text'),
+                    balloonArea: div.querySelector('.balloon-area'),
+                    targetBox: div.querySelector('.target-box'),
+                    overlay: div.querySelector('.win-overlay'),
+                    medal: div.querySelector('.rank-medal'),
+                    rankText: div.querySelector('.rank-text'),
+                    finalScore: div.querySelector('.final-score')
+                };
+                return div;
+            }
+
+            setTarget() {
+                const randIdx = Math.floor(Math.random() * WORDS.length);
+                this.currentTarget = WORDS[randIdx];
+                // 미션 박스에 한국어 뜻 표시
+                this.ui.targetBox.innerHTML = this.currentTarget.ko;
+                
+                // 글자 수에 따른 폰트 크기 조절
+                if(this.currentTarget.ko.length > 5) {
+                    this.ui.targetBox.style.fontSize = '1.6rem';
+                } else {
+                    this.ui.targetBox.style.fontSize = '2.2rem';
+                }
+
+                this.ui.targetBox.classList.add('pulse');
+                setTimeout(() => this.ui.targetBox.classList.remove('pulse'), 300);
+            }
+
+            updateScore(points) {
+                this.score = Math.max(0, this.score + points);
+                this.ui.scoreText.innerText = `${this.score} pts`;
+                updateCurrentLeader();
+            }
+
+            spawnBalloon() {
+                // 40% 확률로 정답 생성
+                const isCorrect = Math.random() > 0.4; 
+                let wordText = "";
+
+                if (isCorrect) {
+                    wordText = this.currentTarget.en;
+                } else {
+                    // 정답이 아닌 다른 단어들 중 하나 선택
+                    let wrongWords = WORDS.filter(w => w.en !== this.currentTarget.en);
+                    wordText = wrongWords[Math.floor(Math.random() * wrongWords.length)].en;
+                }
+
+                const balloon = document.createElement('div');
+                const colorIdx = Math.floor(Math.random() * 7) + 1;
+                balloon.className = `balloon color-${colorIdx}`;
+                
+                // 단어 길이에 따른 풍선 폰트 크기 계산
+                let fontSizeRem = 1.8;
+                if (wordText.length > 8) fontSizeRem = 1.2;
+                else if (wordText.length > 6) fontSizeRem = 1.5;
+
+                balloon.innerHTML = `<span class="word-text" style="font-size: ${fontSizeRem}rem;">${wordText}</span>`;
+                
+                // 풍선 크기 랜덤화
+                const width = Math.floor(Math.random() * 30) + 110; 
+                const height = width * 1.1;
+                
+                balloon.style.width = `${width}px`;
+                balloon.style.height = `${height}px`;
+
+                balloon.dataset.correct = isCorrect;
+                balloon.dataset.teamIndex = this.index;
+                
+                // 난이도 및 시간에 따른 속도 증가
+                const elapsedTime = (performance.now() - state.startTime) / 1000;
+                const progress = Math.min(elapsedTime / config.gameTime, 1);
+                const speedBoost = progress * (config.difficulty === 'hard' ? 2.5 : 1.5);
+                
+                balloon.dataset.speed = (config.bubbleSpeed + speedBoost) + (Math.random() * 1.0);
+                
+                // 좌우 흔들림(Sway) 설정
+                const initialLeft = Math.random() * 60 + 10;
+                balloon.dataset.initialLeft = initialLeft;
+                balloon.dataset.swayPhase = Math.random() * Math.PI * 2;
+                balloon.dataset.swaySpeed = 0.002 + Math.random() * 0.003; 
+                
+                balloon.style.left = initialLeft + '%';
+                balloon.style.bottom = '-150px';
+
+                this.ui.balloonArea.appendChild(balloon);
+                this.balloons.push(balloon);
+            }
+
+            updateBalloons() {
+                const areaHeight = this.ui.balloonArea.clientHeight;
+                const now = performance.now();
+
+                for (let i = this.balloons.length - 1; i >= 0; i--) {
+                    const b = this.balloons[i];
+                    
+                    if(b.classList.contains('wrong')) continue; 
+
+                    let currentBottom = parseFloat(b.style.bottom) || -150;
+                    currentBottom += parseFloat(b.dataset.speed);
+                    b.style.bottom = `${currentBottom}px`;
+
+                    const initialLeft = parseFloat(b.dataset.initialLeft);
+                    const phase = parseFloat(b.dataset.swayPhase);
+                    const swaySpeed = parseFloat(b.dataset.swaySpeed);
+                    
+                    const sway = Math.sin(now * swaySpeed + phase) * 8; 
+                    b.style.left = (initialLeft + sway) + '%';
+
+                    if (currentBottom > areaHeight) {
+                        b.remove();
+                        this.balloons.splice(i, 1);
+                    }
+                }
+            }
+            
+            showResult(rank) {
+                let medal = '';
+                let text = '';
+                
+                if (rank === 1) { medal = '🥇'; text = "1st!"; }
+                else if (rank === 2) { medal = '🥈'; text = "2nd"; }
+                else if (rank === 3) { medal = '🥉'; text = "3rd"; }
+                else { medal = '🏅'; text = "4th"; } 
+
+                this.ui.medal.innerText = medal;
+                this.ui.rankText.innerText = text;
+                this.ui.finalScore.innerText = `${this.score} pts`;
+                this.ui.overlay.style.display = 'flex';
+                
+                if(rank === 1) createConfetti();
+            }
+        }
+
+        // --- 4. 게임 관리 로직 ---
+        function updateCurrentLeader() {
+            let maxScore = -1;
+            state.teams.forEach(t => { if (t.score > maxScore) maxScore = t.score; });
+
+            state.teams.forEach(t => {
+                const crown = document.getElementById(`crown-${t.index}`);
+                if (maxScore > 0 && t.score === maxScore) crown.classList.add('show');
+                else crown.classList.remove('show');
+            });
+        }
+
+        function startGame() {
+            state.isPlaying = true;
+            document.getElementById('setup-screen').style.display = 'none';
+            document.getElementById('header-info').style.display = 'flex';
+            
+            const board = document.getElementById('game-board');
+            board.innerHTML = '';
+            board.style.display = 'flex';
+            
+            board.removeEventListener('pointerdown', handleGlobalTouch); 
+            board.addEventListener('pointerdown', handleGlobalTouch);
+
+            state.teams = [];
+            for (let i = 0; i < config.playerCount; i++) {
+                const team = new Team(i);
+                state.teams.push(team);
+                board.appendChild(team.element);
+                team.setTarget(); 
+            }
+            
+            state.timeLeft = config.gameTime;
+            state.startTime = performance.now();
+            state.lastSpawnTime = state.startTime;
+
+            startTimer();
+            gameLoop();
+        }
+
+        function handleGlobalTouch(e) {
+            if(!state.isPlaying) return;
+
+            // 터치한 위치의 요소 찾기 (멀티터치/전자칠판 지원)
+            const elements = document.elementsFromPoint(e.clientX, e.clientY);
+            const hitBalloons = elements.filter(el => el.classList.contains('balloon') && !el.classList.contains('popped') && !el.classList.contains('wrong'));
+            
+            if (hitBalloons.length === 0) return;
+
+            // 여러 풍선이 겹쳤을 때 정답 풍선을 우선 처리
+            let targetBalloon = hitBalloons.find(b => b.dataset.correct === 'true');
+            if (!targetBalloon) {
+                targetBalloon = hitBalloons[0];
+            }
+
+            const teamIndex = parseInt(targetBalloon.dataset.teamIndex);
+            const team = state.teams[teamIndex];
+            const isCorrect = targetBalloon.dataset.correct === 'true';
+
+            if(isCorrect) {
+                playSound('pop');
+                team.updateScore(10);
+                targetBalloon.classList.add('popped');
+                createMiniExplosion(e.clientX, e.clientY);
+                targetBalloon.remove();
+                team.balloons = team.balloons.filter(b => b !== targetBalloon);
+                
+                // 정답을 맞추면 일정 확률로 즉시 새 미션 부여
+                if(Math.random() > 0.5) team.setTarget();
+
+            } else {
+                playSound('wrong');
+                team.updateScore(-5);
+                targetBalloon.classList.add('wrong'); 
+                setTimeout(() => {
+                    if(targetBalloon.parentElement) {
+                        targetBalloon.remove();
+                        team.balloons = team.balloons.filter(b => b !== targetBalloon);
+                    }
+                }, 800);
+            }
+        }
+
+        function startTimer() {
+            const timerDisplay = document.getElementById('timer-display');
+            timerDisplay.innerText = state.timeLeft;
+            timerDisplay.classList.remove('urgent');
+
+            if(state.timerInterval) clearInterval(state.timerInterval);
+            
+            state.timerInterval = setInterval(() => {
+                state.timeLeft--;
+                timerDisplay.innerText = state.timeLeft;
+
+                // 10초마다 자동으로 미션 변경
+                if(state.timeLeft % 10 === 0 && state.timeLeft > 0) {
+                     state.teams.forEach(t => {
+                         t.setTarget();
+                     });
+                     playSound('mission');
+                }
+
+                if (state.timeLeft <= 10) timerDisplay.classList.add('urgent');
+                
+                if (state.timeLeft <= 0) {
+                    finishGame();
+                }
+            }, 1000);
+        }
+
+        function gameLoop(timestamp) {
+            if(!state.isPlaying) return;
+
+            if(timestamp - state.lastSpawnTime > config.spawnRate) {
+                state.teams.forEach(team => {
+                    const elapsedTime = (timestamp - state.startTime) / 1000;
+                    // 시간이 지날수록 풍선 생성 확률 증가
+                    const baseChance = 0.4 + (elapsedTime / config.gameTime) * 0.4;
+                    const spawnChance = Math.min(baseChance * 2.0, 0.95); 
+                    
+                    if(Math.random() < spawnChance) team.spawnBalloon();
+                });
+                state.lastSpawnTime = timestamp;
+            }
+
+            state.teams.forEach(team => team.updateBalloons());
+            state.animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function finishGame() {
+            if(!state.isPlaying) return;
+            state.isPlaying = false;
+            clearInterval(state.timerInterval);
+            cancelAnimationFrame(state.animationId);
+            playSound('end');
+
+            const board = document.getElementById('game-board');
+            board.removeEventListener('pointerdown', handleGlobalTouch);
+
+            let sortedTeams = [...state.teams].sort((a, b) => b.score - a.score);
+            let currentRank = 1;
+            for (let i = 0; i < sortedTeams.length; i++) {
+                if (i > 0 && sortedTeams[i].score < sortedTeams[i-1].score) {
+                    currentRank = i + 1;
+                }
+                sortedTeams[i].showResult(currentRank);
+            }
+
+            document.getElementById('game-over-controls').style.display = 'block';
+        }
+
+        function createMiniExplosion(x, y) {
+            for(let i=0; i<10; i++) {
+                const p = document.createElement('div');
+                p.style.position = 'absolute'; p.style.left = x + 'px'; p.style.top = y + 'px';
+                p.style.width = '8px'; p.style.height = '8px'; p.style.background = '#fff';
+                p.style.borderRadius = '50%'; p.style.pointerEvents = 'none'; p.style.zIndex = 100;
+                document.body.appendChild(p);
+
+                const angle = Math.random() * Math.PI * 2;
+                const vel = Math.random() * 60 + 20;
+                const tx = Math.cos(angle) * vel;
+                const ty = Math.sin(angle) * vel;
+
+                p.animate([
+                    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+                    { transform: `translate(${tx}px, ${ty}px) scale(0)`, opacity: 0 }
+                ], { duration: 400, easing: 'ease-out' }).onfinish = () => p.remove();
+            }
+        }
+
+        // --- 5. 이벤트 핸들러 ---
+        const playerBtns = document.querySelectorAll('#player-options .btn-option');
+        playerBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                playerBtns.forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                config.playerCount = parseInt(btn.dataset.value);
+                playSound('click');
+            });
+        });
+
+        const diffBtns = document.querySelectorAll('#difficulty-options .btn-option');
+        diffBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                diffBtns.forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                config.difficulty = btn.dataset.value;
+                if(config.difficulty === 'hard') {
+                    config.bubbleSpeed = 1.6; 
+                    config.spawnRate = 850;
+                } else {
+                    config.bubbleSpeed = 0.8; 
+                    config.spawnRate = 1100;
+                }
+                playSound('click');
+            });
+        });
+
+        document.getElementById('btn-start').addEventListener('click', () => {
+            playSound('click');
+            startGame();
+        });
+
+        // 홈 버튼 (새로고침 없이 초기 화면으로)
+        document.getElementById('btn-home').addEventListener('click', () => {
+            if (document.fullscreenElement) {
+                state.isPlaying = false;
+                clearInterval(state.timerInterval);
+                cancelAnimationFrame(state.animationId);
+                
+                document.getElementById('game-board').style.display = 'none';
+                document.getElementById('header-info').style.display = 'none';
+                document.getElementById('game-over-controls').style.display = 'none';
+                document.getElementById('setup-screen').style.display = 'flex';
+                
+                if(window.playSound) window.playSound('click');
+            } else {
+                location.reload();
+            }
+        });
+        
+        document.getElementById('btn-fullscreen').addEventListener('click', () => {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(err => console.log(err));
+            else if (document.exitFullscreen) document.exitFullscreen();
+        });
+
+        document.getElementById('btn-restart').addEventListener('click', () => {
+            playSound('click');
+            // 게임 재시작 시 상태 초기화 후 다시 시작
+            document.getElementById('game-over-controls').style.display = 'none';
+            document.getElementById('confetti-container').innerHTML = '';
+            startGame();
+        });
+
+        function createConfetti() {
+            const container = document.getElementById('confetti-container');
+            const colors = ['#f9ca24', '#f0932b', '#eb4d4b', '#6ab04c', '#e056fd', '#48dbfb'];
+            for (let i = 0; i < 150; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'confetti';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                conf.style.opacity = Math.random();
+                container.appendChild(conf);
+            }
+        }
+
+        // 브라우저 기본 최적화 및 제스처 방지 (전자칠판 전용)
+        document.addEventListener('contextmenu', event => event.preventDefault()); 
+        document.addEventListener('dragstart', event => event.preventDefault());   
+        document.addEventListener('touchmove', function(event) {
+            if (event.scale !== 1) { event.preventDefault(); }
+        }, { passive: false });
+    </script>
+
+</body>
+</html>
